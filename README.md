@@ -8,7 +8,7 @@ Built for Netlify Unwrapped, Week 1 (Gifting or games).
 
 ## Play it
 
-Live site: https://steal-this-gift.netlify.app/
+Live site: https://steal-this-gift-4dn1.netlify.app/
 
 No accounts. No downloads. 3 to 12 players per room. Rooms last 3 hours.
 

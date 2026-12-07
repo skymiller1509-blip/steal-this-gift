@@ -12,7 +12,7 @@
 
 **How it's used:** Netlify Server is the game's referee. It holds every room's state and enforces turns, steals, locks and votes, so no player can cheat from their browser.
 
-**Live site URL:** https://steal-this-gift.netlify.app/ (update if the real site name differs)
+**Live site URL:** https://steal-this-gift-4dn1.netlify.app/
 
 **Netlify team:** (the team name from the Netlify dashboard URL, app.netlify.com/teams/your-team)
 

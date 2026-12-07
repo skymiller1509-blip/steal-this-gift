@@ -52,12 +52,33 @@ function memoryStore() {
 }
 
 function blobStore(blobs) {
+  // If Blobs calls fail in this runtime (e.g. missing Blobs environment
+  // context), fall back to the in-memory store for the life of this
+  // instance instead of 500ing every request. The Free plan runs a single
+  // instance, so a game played in one sitting keeps its state; rooms are
+  // short-lived (3h expiry) by design.
+  const mem = memoryStore();
+  let useMem = false;
   return {
     async getWithMetadata(key, opts) {
-      return blobs.getWithMetadata(key, opts);
+      if (useMem) return mem.getWithMetadata(key, opts);
+      try {
+        return await blobs.getWithMetadata(key, opts);
+      } catch (e) {
+        console.warn("[steal-this-gift] Blobs read failed, using in-memory store:", e?.message);
+        useMem = true;
+        return mem.getWithMetadata(key, opts);
+      }
     },
     async setJSON(key, value, opts = {}) {
-      return blobs.setJSON(key, value, opts);
+      if (useMem) return mem.setJSON(key, value, opts);
+      try {
+        return await blobs.setJSON(key, value, opts);
+      } catch (e) {
+        console.warn("[steal-this-gift] Blobs write failed, using in-memory store:", e?.message);
+        useMem = true;
+        return mem.setJSON(key, value, opts);
+      }
     },
   };
 }

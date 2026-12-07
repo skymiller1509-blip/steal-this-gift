@@ -1,0 +1,7 @@
+# Steal This Gift — Netlify Unwrapped (Week 1: Gifting or games)
+# Static site in public/, game server in netlify/server/index.mjs (Netlify Server).
+[build]
+  publish = "public"
+
+[build.environment]
+  NODE_VERSION = "24"

@@ -783,7 +783,9 @@ export default async function handler(req, _context) {
   } catch (e) {
     if (e instanceof ApiError) return json({ error: e.message }, e.status);
     console.error("[steal-this-gift] unexpected error:", e);
-    return json({ error: "Something went wrong on our side. Try again." }, 500);
+    // TEMPORARY diagnostic (remove before submitting): surface the real
+    // error so the live failure can be identified from the browser.
+    return json({ error: "Something went wrong on our side. Try again. [diag2] " + (e?.message || String(e)) }, 500);
   }
 }
 

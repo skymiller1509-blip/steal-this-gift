@@ -63,7 +63,10 @@ function blobStore(blobs) {
     async getWithMetadata(key, opts) {
       if (useMem) return mem.getWithMetadata(key, opts);
       try {
-        return await blobs.getWithMetadata(key, opts);
+        // @netlify/blobs v11 returns null (not { data: null }) for a
+        // missing key. Normalise it so callers can always destructure.
+        const res = await blobs.getWithMetadata(key, opts);
+        return res ?? { data: null, etag: undefined, metadata: {} };
       } catch (e) {
         console.warn("[steal-this-gift] Blobs read failed, using in-memory store:", e?.message);
         useMem = true;
@@ -783,9 +786,7 @@ export default async function handler(req, _context) {
   } catch (e) {
     if (e instanceof ApiError) return json({ error: e.message }, e.status);
     console.error("[steal-this-gift] unexpected error:", e);
-    // TEMPORARY diagnostic (remove before submitting): surface the real
-    // error so the live failure can be identified from the browser.
-    return json({ error: "Something went wrong on our side. Try again. [diag2] " + (e?.message || String(e)) }, 500);
+    return json({ error: "Something went wrong on our side. Try again." }, 500);
   }
 }
 

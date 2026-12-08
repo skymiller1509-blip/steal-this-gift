@@ -484,6 +484,14 @@ async function createRoom(body) {
     stealsBy: {},
   };
   await s.setJSON(roomKey(code), room);
+  // Blobs reads are eventually consistent: a room created a moment ago
+  // can 404 on read for several seconds. Wait until it is actually
+  // readable before answering, so the host's first poll finds it.
+  for (let i = 0; i < 32; i++) {
+    const { data } = await s.getWithMetadata(roomKey(code), { type: "json" });
+    if (data) break;
+    await new Promise((r) => setTimeout(r, 250));
+  }
   return json({ code, token: host.token, player: { id: host.id, nickname: host.nickname, avatar: host.avatar } }, 201);
 }
 

@@ -340,6 +340,7 @@
   var pollTimer = null;
   var timerTimer = null;
   var pollError = null;     // last poll error message (to avoid repeat toasts)
+  var roomEnteredAt = 0;    // when we entered this room (for 404 tolerance)
   var prevState = null;     // previous state, for event detection
   var selectedGiftId = null;
   var justUnwrapped = null; // {gift} shown in the reveal overlay
@@ -404,19 +405,31 @@
     code = newCode; tvMode = tv;
     state = null; prevState = null; lastSignature = '';
     selectedGiftId = null; justUnwrapped = null; pollError = null;
+    roomEnteredAt = Date.now();
     showView();
     renderRoomView({ loading: true });
     if (tvMode) {
       startPolling();
     } else if (myToken()) {
-      // Rejoin as the same player (e.g. after a refresh).
-      api('/api/rooms/' + code + '/join', { method: 'POST', body: { nickname: myNick() || 'Player', token: myToken() } })
-        .then(function () { startPolling(); })
-        .catch(function (err) {
-          clearIdentity();
-          toast(err.message);
-          startPolling(); // poll as a guest so the join form can render
-        });
+      // Rejoin as the same player (e.g. after a refresh). The room can
+      // 404 for a few seconds after creation while storage catches up,
+      // so retry the join before giving up on the saved identity.
+      var rejoinAttempts = 0;
+      var tryRejoin = function () {
+        api('/api/rooms/' + code + '/join', { method: 'POST', body: { nickname: myNick() || 'Player', token: myToken() } })
+          .then(function () { startPolling(); })
+          .catch(function (err) {
+            rejoinAttempts++;
+            if (/No room with that code/i.test(err.message || '') && rejoinAttempts < 10) {
+              setTimeout(tryRejoin, 1000);
+            } else {
+              clearIdentity();
+              toast(err.message);
+              startPolling(); // poll as a guest so the join form can render
+            }
+          });
+      };
+      tryRejoin();
     } else {
       startPolling();
     }
@@ -442,6 +455,11 @@
       applyState(s);
     } catch (err) {
       var msg = err.message || 'Could not reach the room.';
+      // A room created seconds ago can 404 while the storage catches
+      // up. Keep polling quietly for 15s after entering before giving up.
+      if (/No room with that code/i.test(msg) && Date.now() - roomEnteredAt < 15000) {
+        return;
+      }
       if (msg !== pollError) {
         pollError = msg;
         if (/expired|No room with that code/i.test(msg)) {
